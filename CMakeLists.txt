@@ -19,6 +19,7 @@ target_sources(app PRIVATE
 	src/spo2.c
 	src/history.c
 	src/thermo.c
+	src/charge_guard.c
 	src/spot.c
 	src/ota.c
 )

@@ -45,6 +45,10 @@ SUITES = {
                   ["-DCONFIG_RING_SPOT_NIGHT_MIN=60", "-DCONFIG_RING_SPOT_DAY_MIN=60",
                    "-DCONFIG_RING_SPOT_WINDOW_S=180"]),
     "test_ota": (["test_ota.c", "sim.c", os.path.join(SRC, "ota.c")], []),
+    "test_charge_guard": (["test_charge_guard.c", "sim.c",
+                           os.path.join(SRC, "charge_guard.c")],
+                          ["-DCONFIG_RING_CHARGE_HOT_C=40",
+                           "-DCONFIG_RING_CHARGE_COLD_C=5"]),
 }
 
 
@@ -62,7 +66,8 @@ SYNTAX_DEFS = ["-D__packed=__attribute__((packed))",
                "-DCONFIG_RING_PPG_LED_PA=255", "-DCONFIG_RING_PPG_AVG_LOG2=2",
                "-DCONFIG_RING_SPOT_NIGHT_MIN=0", "-DCONFIG_RING_SPOT_DAY_MIN=0",
                "-DCONFIG_RING_SPOT_WINDOW_S=180",
-               "-DCONFIG_RING_HOT_FLASH_MODE=0", "-DCONFIG_RING_HOT_FLASH_RISE_C10=10"]
+               "-DCONFIG_RING_HOT_FLASH_MODE=0", "-DCONFIG_RING_HOT_FLASH_RISE_C10=10",
+               "-DCONFIG_RING_CHARGE_HOT_C=40", "-DCONFIG_RING_CHARGE_COLD_C=5"]
 SYNTAX_BENCH = ["-DCONFIG_RING_BENCH", "-DCONFIG_RING_BENCH_POWER_LED",
                 "-DCONFIG_RING_IMU_WAKE_DIAG", "-DCONFIG_RING_GSR_MONITOR",
                 "-DCONFIG_RING_WATCHDOG", "-DCONFIG_RING_WATCHDOG_TIMEOUT_MS=10000",

@@ -192,7 +192,13 @@ Firmware works around it by clearing TS_EN (bit 7 of 0x02), which is the
 correct action when no thermistor is fitted. But that also throws away
 battery temperature protection, which is a real safety function on a LiPo.
 
-**Next spin:** fit the TS divider per the datasheet, ideally with a real NTC
+**Decided 2026-12-30:** TS stays unconnected on the next spin. C3 is in the
+middle of the ball grid; a via in the pad would have to be filled and capped,
+which is not possible on this flex, and a top-layer track does not fit. Firmware stops
+charging on the nRF and PPG die temperatures instead (`src/charge_guard.c`).
+Neither sensor is at the cell.
+
+**If TS ever becomes reachable:** fit the TS divider per the datasheet, ideally with a real NTC
 in the battery pack. If the cell genuinely has no thermistor, fit a fixed
 divider that parks TS in the valid window so the charger is happy without
 firmware intervention.

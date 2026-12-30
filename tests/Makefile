@@ -18,7 +18,8 @@ SRC     := ../src/steps.c ../src/sleep.c ../src/calories.c ../src/hrv.c ../src/h
 COMMON  := sim.c $(SRC)
 
 TESTS   := test_activity test_mainloop test_hrv test_spo2 test_driver \
-	   test_profile test_history test_hr test_thermo test_spot test_ota
+	   test_profile test_history test_hr test_thermo test_spot test_ota \
+	   test_charge_guard
 
 # Every .c in src/, plus the GATT layout assertions.
 #
@@ -43,6 +44,7 @@ SYNTAX_FLAGS := -std=c11 -fsyntax-only -Wall -Wextra -Werror -Wno-unused-paramet
 		-DCONFIG_RING_SPOT_NIGHT_MIN=0 -DCONFIG_RING_SPOT_DAY_MIN=0 \
 		-DCONFIG_RING_SPOT_WINDOW_S=180 \
 		-DCONFIG_RING_HOT_FLASH_MODE=0 -DCONFIG_RING_HOT_FLASH_RISE_C10=10 \
+		-DCONFIG_RING_CHARGE_HOT_C=40 -DCONFIG_RING_CHARGE_COLD_C=5 \
 		-DCONFIG_SETTINGS
 SYNTAX_BENCH := -DCONFIG_RING_BENCH -DCONFIG_RING_BENCH_POWER_LED \
 		-DCONFIG_RING_IMU_WAKE_DIAG -DCONFIG_RING_GSR_MONITOR \
@@ -104,6 +106,11 @@ test_spot: test_spot.c sim.c ../src/spot.c
 # CONFIG_MCUMGR is just the decisions.
 test_ota: test_ota.c sim.c ../src/ota.c
 	$(CC) $(CFLAGS) -o $@ $^ $(LDLIBS)
+
+# The charge temperature cutoff.
+test_charge_guard: test_charge_guard.c sim.c ../src/charge_guard.c
+	$(CC) $(CFLAGS) -DCONFIG_RING_CHARGE_HOT_C=40 \
+		-DCONFIG_RING_CHARGE_COLD_C=5 -o $@ $^ $(LDLIBS)
 
 run: $(TESTS)
 	@fail=0; \

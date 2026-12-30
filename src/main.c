@@ -50,6 +50,7 @@
 #include "spot.h"
 #include "steps.h"
 #include "thermo.h"
+#include "charge_guard.h"
 #include "wdt.h"
 
 #include <zephyr/device.h>
@@ -1412,6 +1413,50 @@ static void charge_led_off(void)
 #endif
 }
 
+/*
+ * May the PMIC charge right now? See charge_guard.h.
+ *
+ * The nRF die is read fresh. The PPG die only when the red charge LED is
+ * holding that part awake: shut down, it does not convert. Its conversion
+ * is started on one PMIC poll and read on the next, so this never waits.
+ */
+static bool charge_temp_ok(int64_t now)
+{
+	static bool converting;
+	static bool was_ok = true;
+	int16_t mcu = (int16_t)(mpsl_temperature_get() * 25);
+	int16_t skin = CHARGE_GUARD_NONE;
+	bool ok;
+
+	if (CHARGE_LED && state == RING_CHARGING) {
+		if (converting) {
+			int16_t c100;
+
+			/*
+			 * Exactly 0.00 C is what a part reset mid-conversion
+			 * reads back. If it really is freezing the nRF die
+			 * says so too.
+			 */
+			if (maxm86161_temp_read(&ppg, &c100) == 0 && c100 != 0) {
+				skin = c100;
+			}
+		}
+		converting = maxm86161_temp_start(&ppg) == 0;
+	} else {
+		converting = false;
+	}
+
+	ok = charge_guard_update(mcu, skin, now);
+	if (ok != was_ok) {
+		LOG_WRN("charge temperature %s: MCU %d, PPG %d (0.01 C)",
+			ok ? "back in range" : "out of range, not charging",
+			mcu, skin);
+		was_ok = ok;
+	}
+
+	return ok;
+}
+
 static void slow_sense(void)
 {
 	uint8_t pct_of_reg;
@@ -1870,6 +1915,7 @@ int main(void)
 	hrv_init();
 	spo2_init();
 	thermo_init();
+	charge_guard_init();
 	spot_init();
 
 	/* Nothing to measure yet: shut the optics down and wait for motion. */
@@ -2228,7 +2274,8 @@ int main(void)
 		/* --- charger, checked in every state --- */
 		if (now >= next_pmic && !shipping) {
 			bool charging = false;
-			int pmic_rc = pmic_service(I2C_BUS, &charging);
+			int pmic_rc = pmic_service(I2C_BUS, charge_temp_ok(now),
+						   &charging);
 
 			next_pmic = now + PMIC_POLL_MS;
 

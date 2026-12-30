@@ -166,17 +166,21 @@ int pmic_configure(const struct device *i2c)
 	 * HARDWARE_NOTES.md item 9 records that the battery connector has only
 	 * BAT+ and GND -- there is no thermistor in the pack, so TS never had
 	 * anything to measure and clearing TS_EN gives up no protection that
-	 * existed. It does mean charging runs with no temperature limit at all,
-	 * on a cell worn against skin, so it is warned every boot rather than
-	 * logged once at info level. The fix is a fixed divider on TS.
+	 * existed. The only charge temperature limit is therefore the one in
+	 * charge_guard.c, which reads chips on the board and not the cell, so
+	 * this is warned every boot rather than logged once at info level.
+	 *
+	 * If firmware stops talking to the PMIC for 50 s, its watchdog resets
+	 * this register, TS_EN comes back on and the open pin suspends
+	 * charging (datasheet 9.3.15).
 	 */
 	if (reg_read(i2c, PMIC_ADDR, PMIC_REG_TSCTRL, &ts, 1) == 0 &&
 	    (ts & PMIC_TS_EN)) {
 		uint8_t w[2] = { PMIC_REG_TSCTRL, (uint8_t)(ts & ~PMIC_TS_EN) };
 
 		if (i2c_write(i2c, w, sizeof(w), PMIC_ADDR) == 0) {
-			LOG_WRN("PMIC  TS monitor disabled -- charging with no "
-				"battery temperature limit");
+			LOG_WRN("PMIC  TS monitor disabled -- charge temperature "
+				"is limited by firmware only");
 		}
 	}
 
@@ -1116,8 +1120,11 @@ static void test_pins(void)
  * Since CD high always keeps I2C alive, the poll is: raise CD, ask whether
  * VIN is valid, then park CD wherever that answer requires. Raising CD
  * briefly interrupts charging, which at this interval is negligible.
+ *
+ * With allow_charge false, CD simply stays high: the charger still powers
+ * the ring, but the cell is not charged.
  */
-int pmic_service(const struct device *i2c, bool *charging)
+int pmic_service(const struct device *i2c, bool allow_charge, bool *charging)
 {
 	const struct device *gpio1 = DEVICE_DT_GET(DT_NODELABEL(gpio1));
 	static int last_state = -1;
@@ -1151,20 +1158,25 @@ int pmic_service(const struct device *i2c, bool *charging)
 
 	bool charger = (faults & BIT(6)) == 0;
 
-	if (charger) {
+	/* 0 on battery, 1 charging, 2 charger attached but not allowed. */
+	int now_state = !charger ? 0 : allow_charge ? 1 : 2;
+
+	if (now_state == 1) {
 		gpio_pin_configure(gpio1, CD_PIN, GPIO_OUTPUT_INACTIVE);
 	}
 
-	if (last_state != (int)charger) {
+	if (last_state != now_state) {
 		uint8_t status = 0;
 
 		k_msleep(50);
 		(void)reg_read(i2c, PMIC_ADDR, PMIC_REG_STATUS, &status, 1);
 		LOG_INF("PMIC  %s (status 0x%02x)",
-			charger ? "charger attached, charging enabled"
+			now_state == 1 ? "charger attached, charging enabled"
+			: now_state == 2
+				? "charger attached, charging held off"
 				: "on battery, CD high for I2C",
 			status);
-		last_state = (int)charger;
+		last_state = now_state;
 	}
 
 	if (charging) {

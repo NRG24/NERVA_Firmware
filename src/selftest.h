@@ -32,11 +32,15 @@ int pmic_configure(const struct device *i2c);
  * charger present -> CD low so it charges; battery only -> CD high so the
  * PMIC stays out of Hi-Z and its I2C keeps working. Call periodically.
  *
- * Returns 0 with *charging set, or a negative errno if the PMIC did not
+ * allow_charge false keeps CD high with a charger attached, so the ring runs
+ * from the charger without charging the cell. See charge_guard.h.
+ *
+ * Returns 0 with *charging set to whether a charger is attached (even if
+ * charging is not allowed), or a negative errno if the PMIC did not
  * answer. Do NOT collapse those two into one boolean -- that is what made a
  * dead I2C bus look like a healthy board running on battery.
  */
-int pmic_service(const struct device *i2c, bool *charging);
+int pmic_service(const struct device *i2c, bool allow_charge, bool *charging);
 
 /*
  * Put the PMIC into ship mode: battery disconnected, ~150 nA, until a
