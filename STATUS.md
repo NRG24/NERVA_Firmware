@@ -200,7 +200,7 @@ Ordered by how much it would hurt, not how likely it is.
 
 | # | Risk | Likelihood | Symptom | Recovery |
 |---|---|---|---|---|
-| R1 | **Charging with no battery temperature limit.** TS ball C3 is unconnected; firmware clears `TS_EN` so charging works at all. Cell is worn against skin. | Certain (by design) | none until something goes wrong | Fit the TS divider on the next spin — `HARDWARE_NOTES.md` §9. Do not ship without it. |
+| R1 | **Charging with no battery temperature limit.** TS ball C3 is unconnected and cannot be routed out on this flex; firmware clears `TS_EN` so charging works at all. Firmware stops charging on nRF/PPG die temperature instead (`charge_guard.c`), which is not measured at the cell and has not run on a board. Cell is worn against skin. | Certain (by design) | none until something goes wrong | Not measured at the cell on the next spin either (decided 2026-12-30: no thermistor, see `HARDWARE_NOTES.md` §9). Check the 5–40 °C limits against the cell datasheet, and against a thermocouple on the cell during a charge, before anyone else wears it. |
 | R2 | **Watchdog reboot-loop on a merely slow board.** Timeout was sized by inspection. A stalled I2C bus costs 500 ms per transaction. | Low–medium | `reset cause: WATCHDOG` every boot | chip-erase, flash `v0.1-bench`. Or build with `-DCONFIG_RING_WATCHDOG=n`. |
 | R3 | **NVS partition at 0x7c000 has never been written.** A used board has stale bytes there. | Medium on a reused board | `settings_load failed`, no advertising | `pyocd erase --chip` before the first v0.4 flash. `CONFIG_NVS_INIT_BAD_MEMORY_REGION=y` is the safety net, untested. |
 | R4 | **The first phone to pair owns the ring** until opcode `0x05` is sent over the bonded link. | Certain (by design) | owner's phone gets pairing failure | owner sends `0x05`; otherwise SWD erase |
@@ -384,7 +384,7 @@ report it rather than act on it.
 ## 6. Hardware changes pending
 
 Thirteen items in [HARDWARE_NOTES.md](HARDWARE_NOTES.md). The ones that
-block shipping: **§9 TS divider** (R1 above), **§1 debug connector**,
+block shipping: **§9 charge temperature limit** (R1 above), **§1 debug connector**,
 **§13 battery contact resets the MCU under flex**. The ones that decide
 whether GSR ever works: **§12 R5 sizing**, **§10 U7 supply**, **§11
 electrodes can bridge to a rail**.

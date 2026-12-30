@@ -86,7 +86,9 @@ high. But CD high with a charger attached **disables charging**, so
 reads as an out-of-range thermistor, and suspends charging with
 `STAT = FAULT` while the *fault* register reads `0x00`. Firmware clears
 `TS_EN` to work around it. **This disables battery over-temperature
-protection** — a bench workaround, not shippable.
+protection.** The only substitute is `charge_guard.c`, which stops charging
+on the nRF and PPG die temperatures. Neither is at the cell, and it has not
+run on a board yet.
 
 **ANNA-B402 ships with APPROTECT enabled.** Until
 `pyocd erase -t nrf52833 --chip` is run, everything fails and looks exactly

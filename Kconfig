@@ -212,6 +212,24 @@ config RING_CHARGE_LED
 	  charge current, so a charge takes on the order of 15 % longer.
 	  Off by default for that reason; hr-test.conf turns it on.
 
+config RING_CHARGE_HOT_C
+	int "Stop charging at or above this temperature, degrees C"
+	default 40
+	range 20 60
+	help
+	  Compared with the hotter of the nRF and PPG die temperatures, not
+	  the cell: see src/charge_guard.h. 40 is the usual 45 C charging
+	  limit less the nRF sensor's 5 C tolerance. Check it against the
+	  cell's datasheet.
+
+config RING_CHARGE_COLD_C
+	int "Stop charging at or below this temperature, degrees C"
+	default 5
+	range -20 15
+	help
+	  Compared with the colder of the two. 5 is the usual 0 C limit plus
+	  the same 5 C tolerance.
+
 config RING_MEASURE_PERIOD_S
 	int "Seconds between automatic measurement windows"
 	default 60
